@@ -1,0 +1,14 @@
+# Run from <ASPECT source>/<build>/tests after building the baseline test plugin.
+include ../../tests/operator_splitting_arkode_reaction_progress.prm
+
+set Additional shared libraries = ./liboperator_splitting_arkode_reaction_progress.so
+set Bound test reaction rate inputs = true
+set Test reaction rate multiplier = 10000000000
+set Output directory = output-operator_splitting_arkode_reaction_progress_1e10
+
+subsection Solver parameters
+  subsection Operator splitting parameters
+    set Reaction solver initial time step = 1e-12
+    set Reaction solver minimum time step = 1e-12
+  end
+end
