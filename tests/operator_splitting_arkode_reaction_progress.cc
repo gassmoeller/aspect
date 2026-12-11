@@ -22,6 +22,8 @@
 #include <aspect/simulator_access.h>
 #include <aspect/simulator_signals.h>
 
+#include <algorithm>
+
 namespace aspect
 {
   namespace MaterialModel
@@ -47,17 +49,21 @@ namespace aspect
   namespace
   {
     double reaction_rate_multiplier = 1.0;
+    bool bound_reaction_rate_inputs = false;
 
     void declare_reaction_parameters(const unsigned int, ParameterHandler &prm)
     {
       prm.declare_entry("Test reaction rate multiplier", "1", Patterns::Double(0),
                         "Multiplier applied to both first-order reaction rates.");
+      prm.declare_entry("Bound test reaction rate inputs", "false", Patterns::Bool(),
+                        "Use progress in [0, 1] to evaluate the forward reaction rates.");
     }
 
     template <int dim>
     void parse_reaction_parameters(const Parameters<dim> &, ParameterHandler &prm)
     {
       reaction_rate_multiplier = prm.get_double("Test reaction rate multiplier");
+      bound_reaction_rate_inputs = prm.get_bool("Bound test reaction rate inputs");
     }
 
     void connect_reaction_parameters()
@@ -86,9 +92,17 @@ namespace aspect
       const double second_rate = reaction_rate_multiplier * 0.05 / constants::year_in_seconds;
       for (unsigned int q = 0; q < in.n_evaluation_points(); ++q)
         {
+          double first_progress = in.composition[q][first_reaction];
+          double second_progress = in.composition[q][second_reaction];
+          if (bound_reaction_rate_inputs)
+            {
+              first_progress = std::clamp(first_progress, 0.0, 1.0);
+              second_progress = std::clamp(second_progress, 0.0, 1.0);
+            }
+
           reaction_rates->reaction_rates[q][tracer] = 0.0;
-          reaction_rates->reaction_rates[q][first_reaction] = first_rate * (1.0 - in.composition[q][first_reaction]);
-          reaction_rates->reaction_rates[q][second_reaction] = second_rate * (1.0 - in.composition[q][second_reaction]);
+          reaction_rates->reaction_rates[q][first_reaction] = first_rate * (1.0 - first_progress);
+          reaction_rates->reaction_rates[q][second_reaction] = second_rate * (1.0 - second_progress);
         }
     }
 
