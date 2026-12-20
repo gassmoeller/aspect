@@ -1799,14 +1799,16 @@ namespace aspect
 
     SUNDIALS::ARKode<VectorType> ode(data);
 
-    // deal.II's ARKode wrapper does not apply AdditionalData::minimum_step_size as of
-    // deal.II 9.9.0pre.
+#if !DEAL_II_VERSION_GTE(9,9,0)
+    // deal.II's ARKode wrapper does not apply AdditionalData::minimum_step_size before
+    // deal.II 9.9.0.
     // Set it explicitly so that the requested lower bound is enforced.
     ode.custom_setup = [&data] (void *arkode_mem)
     {
       const int status = ARKStepSetMinStep(arkode_mem, data.minimum_step_size);
       AssertThrow(status >= 0, SUNDIALS::ExcARKodeError(status));
     };
+#endif
 
     std::vector<std::vector<double>> initial_values_C (n_q_points, std::vector<double> (introspection.n_compositional_fields));
     std::vector<double> initial_values_T (n_q_points);
